@@ -573,7 +573,7 @@ function renderAnalysis(el, data) {
   </div>
 
   <div class="grid2" style="margin-bottom:8px">
-    ${statBox('RSI 14d', ind.rsi.toFixed(1), ind.rsi>70?'↑ Sobrecomprado':'down':ind.rsi<30?'↓ Sobrevendido':'up':'Neutral','neut')}
+    ${statBox('RSI 14d', ind.rsi.toFixed(1), ind.rsi>70?'↑ Sobrecomprado':ind.rsi<30?'↓ Sobrevendido':'Neutral', ind.rsi>70?'down':ind.rsi<30?'up':'neut')}
     ${statBox('MACD', ind.macd.toFixed(4), ind.macd>ind.macd_signal?'Alcista':'Bajista', ind.macd>ind.macd_signal?'up':'down')}
     ${statBox('Cambio Día', (ind.change_day>=0?'+':'')+ind.change_day.toFixed(2)+'%', '', ind.change_day>=0?'up':'down')}
     ${statBox('R:R', ai.risk_reward||'—', '', 'info')}

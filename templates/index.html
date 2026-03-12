@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>⚡ SwingBot</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:       #080c10;
+  --surface:  #0e1520;
+  --surface2: #141d2b;
+  --border:   #1e2d42;
+  --text:     #c8d8e8;
+  --dim:      #4a6080;
+  --green:    #00e676;
+  --red:      #ff3d57;
+  --yellow:   #ffc400;
+  --cyan:     #00e5ff;
+  --blue:     #448aff;
+  --accent:   #00e5ff;
+  --font-mono: 'Space Mono', monospace;
+  --font-ui:   'Syne', sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── GRID LINES BG ── */
+body::before {
+  content:'';
+  position:fixed; inset:0;
+  background-image:
+    linear-gradient(rgba(0,229,255,.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,229,255,.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events:none; z-index:0;
+}
+
+/* ── HEADER ── */
+header {
+  position: sticky; top:0; z-index:100;
+  background: rgba(8,12,16,.92);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 16px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.logo {
+  font-family: var(--font-mono);
+  font-size: 14px; font-weight:700;
+  color: var(--cyan);
+  letter-spacing: 2px;
+}
+.logo span { color: var(--dim); }
+.perfil-badge {
+  font-family: var(--font-mono);
+  font-size: 10px; letter-spacing:1px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  border: 1px solid currentColor;
+  cursor: pointer;
+  transition: opacity .2s;
+}
+.perfil-badge:hover { opacity:.7; }
+
+/* ── NAV ── */
+nav {
+  display: flex;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+  position: sticky; top: 53px; z-index:99;
+}
+nav::-webkit-scrollbar { display:none; }
+.nav-btn {
+  flex: 0 0 auto;
+  padding: 12px 16px;
+  font-family: var(--font-mono);
+  font-size: 11px; letter-spacing:1px;
+  color: var(--dim);
+  background: none; border:none;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all .2s;
+}
+.nav-btn.active { color: var(--cyan); border-bottom-color: var(--cyan); }
+.nav-btn:hover { color: var(--text); }
+
+/* ── MAIN ── */
+main { padding: 16px; max-width: 900px; margin: 0 auto; position:relative; z-index:1; }
+
+/* ── SECTION ── */
+.section { display:none; }
+.section.active { display:block; }
+
+/* ── CARDS ── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 12px;
+}
+.card-title {
+  font-family: var(--font-mono);
+  font-size: 11px; letter-spacing:2px;
+  color: var(--dim); text-transform:uppercase;
+  margin-bottom: 12px;
+}
+
+/* ── SIGNAL BANNER ── */
+.signal-banner {
+  border-radius: 8px;
+  padding: 20px;
+  text-align: center;
+  margin-bottom: 12px;
+  border: 1px solid;
+}
+.signal-banner.ENTRAR  { background:rgba(0,230,118,.08); border-color:var(--green); }
+.signal-banner.SALIR   { background:rgba(255,61,87,.08);  border-color:var(--red); }
+.signal-banner.ESPERAR { background:rgba(255,196,0,.08);  border-color:var(--yellow); }
+.signal-label {
+  font-family: var(--font-mono);
+  font-size: 28px; font-weight:700;
+  letter-spacing: 4px;
+}
+.signal-label.ENTRAR  { color: var(--green); }
+.signal-label.SALIR   { color: var(--red); }
+.signal-label.ESPERAR { color: var(--yellow); }
+.signal-ticker { font-size:14px; color:var(--dim); margin-bottom:6px; font-family:var(--font-mono); }
+.signal-conf   { font-size:13px; color:var(--text); margin-top:6px; }
+
+/* ── GRID 2 ── */
+.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.grid3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+@media(max-width:480px) { .grid3 { grid-template-columns:1fr 1fr; } }
+
+/* ── STAT BOX ── */
+.stat {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 12px;
+}
+.stat-label { font-size:10px; color:var(--dim); letter-spacing:1px; margin-bottom:4px; font-family:var(--font-mono); }
+.stat-value { font-size:18px; font-weight:700; font-family:var(--font-mono); }
+.stat-sub   { font-size:11px; color:var(--dim); margin-top:2px; }
+.up   { color: var(--green); }
+.down { color: var(--red); }
+.neut { color: var(--yellow); }
+.info { color: var(--cyan); }
+
+/* ── INPUT / BUTTON ── */
+.input-row {
+  display: flex; gap:8px; margin-bottom:12px;
+}
+input[type=text], input[type=number] {
+  flex:1;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 14px;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  text-transform: uppercase;
+  outline:none;
+  transition: border-color .2s;
+}
+input:focus { border-color: var(--cyan); }
+.btn {
+  padding: 10px 20px;
+  border-radius: 6px;
+  border: none;
+  font-family: var(--font-mono);
+  font-size: 12px; letter-spacing:1px;
+  cursor: pointer;
+  transition: all .2s;
+  white-space: nowrap;
+}
+.btn-primary {
+  background: var(--cyan);
+  color: #000; font-weight:700;
+}
+.btn-primary:hover { opacity:.85; }
+.btn-primary:disabled { opacity:.4; cursor:not-allowed; }
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+.btn-ghost:hover { border-color:var(--cyan); color:var(--cyan); }
+.btn-danger {
+  background: transparent;
+  border: 1px solid var(--red);
+  color: var(--red);
+}
+.btn-sm { padding:6px 12px; font-size:11px; }
+
+/* ── TABLE ── */
+.tbl { width:100%; border-collapse:collapse; font-family:var(--font-mono); font-size:12px; }
+.tbl th { color:var(--dim); letter-spacing:1px; padding:8px 6px; border-bottom:1px solid var(--border); text-align:left; }
+.tbl td { padding:10px 6px; border-bottom:1px solid rgba(30,45,66,.5); vertical-align:middle; }
+.tbl tr:last-child td { border-bottom:none; }
+.tbl tbody tr:hover td { background:rgba(0,229,255,.03); }
+
+/* ── SIGNAL PILL ── */
+.pill {
+  display:inline-block;
+  padding:3px 8px; border-radius:4px;
+  font-size:10px; letter-spacing:1px; font-weight:700;
+}
+.pill-green  { background:rgba(0,230,118,.15); color:var(--green); border:1px solid rgba(0,230,118,.3); }
+.pill-red    { background:rgba(255,61,87,.15);  color:var(--red);   border:1px solid rgba(255,61,87,.3); }
+.pill-yellow { background:rgba(255,196,0,.15);  color:var(--yellow);border:1px solid rgba(255,196,0,.3); }
+
+/* ── ANALYSIS TEXT ── */
+.analysis-box {
+  background: var(--surface2);
+  border-left: 3px solid var(--cyan);
+  border-radius:0 6px 6px 0;
+  padding:14px;
+  font-size:13px; line-height:1.6;
+  margin-bottom:8px;
+}
+.analysis-label { font-size:10px; color:var(--cyan); letter-spacing:2px; margin-bottom:6px; font-family:var(--font-mono); }
+.warning-box {
+  background: rgba(255,196,0,.06);
+  border-left: 3px solid var(--yellow);
+  border-radius:0 6px 6px 0;
+  padding:12px;
+  font-size:12px; color:var(--yellow);
+}
+
+/* ── LOADER ── */
+.loader {
+  display:flex; align-items:center; gap:12px;
+  padding:20px; color:var(--dim);
+  font-family:var(--font-mono); font-size:13px;
+}
+.spinner {
+  width:18px; height:18px;
+  border:2px solid var(--border);
+  border-top-color:var(--cyan);
+  border-radius:50%;
+  animation: spin .8s linear infinite;
+}
+@keyframes spin { to{transform:rotate(360deg)} }
+
+/* ── MODAL ── */
+.modal-overlay {
+  display:none; position:fixed; inset:0;
+  background:rgba(0,0,0,.7); backdrop-filter:blur(4px);
+  z-index:200; align-items:center; justify-content:center;
+  padding:16px;
+}
+.modal-overlay.open { display:flex; }
+.modal {
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:24px;
+  width:100%; max-width:460px;
+  max-height:90vh; overflow-y:auto;
+}
+.modal-title {
+  font-family:var(--font-mono);
+  font-size:13px; letter-spacing:2px; color:var(--cyan);
+  margin-bottom:16px;
+}
+.modal-close {
+  float:right; background:none; border:none;
+  color:var(--dim); font-size:18px; cursor:pointer;
+  line-height:1;
+}
+.modal-close:hover { color:var(--text); }
+
+/* ── PERFIL CARDS ── */
+.perfil-option {
+  border:1px solid var(--border);
+  border-radius:8px; padding:14px;
+  margin-bottom:8px; cursor:pointer;
+  transition:all .2s;
+}
+.perfil-option:hover { border-color:var(--cyan); }
+.perfil-option.selected { border-color:var(--cyan); background:rgba(0,229,255,.05); }
+.perfil-name { font-weight:700; font-size:15px; margin-bottom:4px; }
+.perfil-desc { font-size:12px; color:var(--dim); }
+.perfil-tags { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
+.tag { font-family:var(--font-mono); font-size:10px; padding:3px 8px;
+       border-radius:3px; background:var(--surface2); color:var(--dim); }
+
+/* ── ML BARS ── */
+.ml-bar-wrap { margin-bottom:10px; }
+.ml-bar-label { display:flex; justify-content:space-between;
+                font-size:11px; color:var(--dim); margin-bottom:4px;
+                font-family:var(--font-mono); }
+.ml-bar-track { height:6px; background:var(--surface2); border-radius:3px; overflow:hidden; }
+.ml-bar-fill  { height:100%; border-radius:3px; transition:width .8s ease; }
+
+/* ── TABS ── */
+.tab-bar { display:flex; gap:4px; margin-bottom:12px; }
+.tab {
+  padding:7px 14px; border-radius:5px;
+  font-family:var(--font-mono); font-size:11px; letter-spacing:1px;
+  cursor:pointer; border:1px solid var(--border); color:var(--dim);
+  background:none; transition:all .2s;
+}
+.tab.active { background:var(--cyan); color:#000; font-weight:700; border-color:var(--cyan); }
+
+/* ── SCAN RESULTS ── */
+.scan-item {
+  background:var(--surface2);
+  border:1px solid var(--border);
+  border-radius:8px; padding:14px;
+  margin-bottom:8px;
+  border-left:3px solid;
+  transition:border-color .2s;
+}
+.scan-item.ENTRAR  { border-left-color:var(--green); }
+.scan-item.SALIR   { border-left-color:var(--red); }
+.scan-item.ESPERAR { border-left-color:var(--yellow); }
+.scan-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+.scan-ticker { font-family:var(--font-mono); font-size:16px; font-weight:700; }
+.scan-price  { font-family:var(--font-mono); font-size:14px; color:var(--dim); }
+.scan-levels { display:flex; gap:12px; font-family:var(--font-mono); font-size:11px; color:var(--dim); }
+
+/* ── POS CARD ── */
+.pos-card {
+  background:var(--surface2);
+  border:1px solid var(--border);
+  border-radius:8px; padding:14px;
+  margin-bottom:8px;
+}
+.pos-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px; }
+.pos-ticker { font-family:var(--font-mono); font-size:18px; font-weight:700; }
+.pos-pnl { font-family:var(--font-mono); font-size:16px; font-weight:700; }
+
+/* ── TOAST ── */
+#toast {
+  position:fixed; bottom:24px; left:50%; transform:translateX(-50%);
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:8px; padding:12px 20px;
+  font-family:var(--font-mono); font-size:13px;
+  z-index:999; opacity:0; transition:opacity .3s;
+  pointer-events:none; white-space:nowrap;
+}
+#toast.show { opacity:1; }
+
+/* ── EMPTY STATE ── */
+.empty { text-align:center; padding:40px 20px; color:var(--dim);
+         font-family:var(--font-mono); font-size:13px; }
+.empty-icon { font-size:32px; margin-bottom:12px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">⚡ SWING<span>BOT</span></div>
+  <button class="perfil-badge" id="perfilBadge" onclick="openPerfilModal()">
+    🔥 ARRIESGADO
+  </button>
+</header>
+
+<nav>
+  <button class="nav-btn active" onclick="showSection('analizar')">ANALIZAR</button>
+  <button class="nav-btn" onclick="showSection('escanear')">ESCANEAR</button>
+  <button class="nav-btn" onclick="showSection('posiciones')">POSICIONES</button>
+  <button class="nav-btn" onclick="showSection('diario')">DIARIO</button>
+  <button class="nav-btn" onclick="showSection('watchlist')">WATCHLIST</button>
+</nav>
+
+<main>
+
+<!-- ══ ANALIZAR ══ -->
+<div class="section active" id="sec-analizar">
+  <div class="input-row">
+    <input type="text" id="tickerInput" placeholder="TICKER (ej: NVDA)"
+           maxlength="6" onkeydown="if(event.key==='Enter')runAnalysis()">
+    <button class="btn btn-primary" id="btnAnalyze" onclick="runAnalysis()">ANALIZAR</button>
+  </div>
+  <div id="analyzeResult"></div>
+</div>
+
+<!-- ══ ESCANEAR ══ -->
+<div class="section" id="sec-escanear">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+    <div style="font-family:var(--font-mono);font-size:11px;color:var(--dim)">
+      Escanea tu watchlist completa con IA
+    </div>
+    <button class="btn btn-primary btn-sm" id="btnScan" onclick="runScan()">▶ ESCANEAR</button>
+  </div>
+  <div id="scanResult"></div>
+</div>
+
+<!-- ══ POSICIONES ══ -->
+<div class="section" id="sec-posiciones">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+    <div style="font-family:var(--font-mono);font-size:11px;color:var(--dim)">Posiciones abiertas</div>
+    <button class="btn btn-ghost btn-sm" onclick="openAddPosition()">+ AGREGAR</button>
+  </div>
+  <div id="positionsResult"></div>
+</div>
+
+<!-- ══ DIARIO ══ -->
+<div class="section" id="sec-diario">
+  <div id="journalStats"></div>
+  <div class="tab-bar">
+    <button class="tab active" onclick="showJournalTab('trades',this)">TRADES</button>
+    <button class="tab" onclick="showJournalTab('manual',this)">+ MANUAL</button>
+  </div>
+  <div id="journalTrades"></div>
+  <div id="journalManual" style="display:none"></div>
+</div>
+
+<!-- ══ WATCHLIST ══ -->
+<div class="section" id="sec-watchlist">
+  <div class="input-row">
+    <input type="text" id="wlInput" placeholder="AGREGAR TICKER"
+           onkeydown="if(event.key==='Enter')addToWatchlist()">
+    <button class="btn btn-primary" onclick="addToWatchlist()">+ ADD</button>
+  </div>
+  <div id="watchlistItems"></div>
+</div>
+
+</main>
+
+<!-- ══ MODAL PERFIL ══ -->
+<div class="modal-overlay" id="perfilModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('perfilModal')">✕</button>
+    <div class="modal-title">👤 PERFIL DE RIESGO</div>
+    <div id="perfilOptions"></div>
+    <button class="btn btn-primary" style="width:100%;margin-top:8px" onclick="savePerfil()">GUARDAR</button>
+  </div>
+</div>
+
+<!-- ══ MODAL AGREGAR POSICIÓN ══ -->
+<div class="modal-overlay" id="addPosModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('addPosModal')">✕</button>
+    <div class="modal-title">📊 NUEVA POSICIÓN</div>
+    <div style="display:grid;gap:8px;">
+      <input type="text"   id="posTickerIn"  placeholder="TICKER">
+      <input type="number" id="posEntradaIn" placeholder="Precio entrada" step="0.01">
+      <input type="number" id="posSlIn"      placeholder="Stop Loss"      step="0.01">
+      <input type="number" id="posTpIn"      placeholder="Take Profit"    step="0.01">
+      <input type="number" id="posAccIn"     placeholder="Acciones"       step="1">
+    </div>
+    <button class="btn btn-primary" style="width:100%;margin-top:12px" onclick="savePosition()">GUARDAR</button>
+  </div>
+</div>
+
+<!-- ══ MODAL CERRAR POSICIÓN ══ -->
+<div class="modal-overlay" id="closePosModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('closePosModal')">✕</button>
+    <div class="modal-title">🔒 CERRAR POSICIÓN</div>
+    <input type="number" id="closePriceIn" placeholder="Precio de cierre" step="0.01" style="width:100%;margin-bottom:12px;">
+    <button class="btn btn-primary" style="width:100%" onclick="confirmClosePosition()">CONFIRMAR CIERRE</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ── STATE ──────────────────────────────────────────────────
+let currentPerfil = null;
+let selectedPerfilKey = null;
+let closingTicker = null;
+
+// ── INIT ──────────────────────────────────────────────────
+async function init() {
+  const cfg = await fetch('/api/config').then(r=>r.json());
+  currentPerfil = cfg.perfil;
+  updatePerfilBadge();
+  loadWatchlist();
+  loadPositions();
+  loadJournal();
+}
+
+function updatePerfilBadge() {
+  if (!currentPerfil) return;
+  const icons = {'Conservador':'🛡','Moderado':'⚖','Arriesgado':'🔥','Agresivo':'💣'};
+  document.getElementById('perfilBadge').textContent =
+    (icons[currentPerfil.nombre]||'') + ' ' + currentPerfil.nombre.toUpperCase();
+  document.getElementById('perfilBadge').style.color = currentPerfil.color;
+  document.getElementById('perfilBadge').style.borderColor = currentPerfil.color;
+}
+
+// ── NAV ──────────────────────────────────────────────────
+function showSection(id) {
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('sec-'+id).classList.add('active');
+  event.target.classList.add('active');
+  if (id==='posiciones') loadPositions();
+  if (id==='diario')     loadJournal();
+  if (id==='watchlist')  loadWatchlist();
+}
+
+// ── TOAST ────────────────────────────────────────────────
+function toast(msg, color='var(--cyan)') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.style.color = color;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2500);
+}
+
+// ── MODAL ────────────────────────────────────────────────
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// ── ANÁLISIS ─────────────────────────────────────────────
+async function runAnalysis() {
+  const ticker = document.getElementById('tickerInput').value.trim().toUpperCase();
+  if (!ticker) return;
+  const btn = document.getElementById('btnAnalyze');
+  btn.disabled = true; btn.textContent = '...';
+  const el = document.getElementById('analyzeResult');
+  el.innerHTML = `<div class="loader"><div class="spinner"></div>Analizando ${ticker} con IA...</div>`;
+  try {
+    const res = await fetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticker})});
+    const data = await res.json();
+    if (data.error) { el.innerHTML=`<div class="card"><p style="color:var(--red)">${data.error}</p></div>`; return; }
+    renderAnalysis(el, data);
+  } catch(e) {
+    el.innerHTML=`<div class="card"><p style="color:var(--red)">Error de conexión</p></div>`;
+  } finally {
+    btn.disabled=false; btn.textContent='ANALIZAR';
+  }
+}
+
+function renderAnalysis(el, data) {
+  const {ticker,indicators:ind,ai,position:pos} = data;
+  const sig = ai.signal || 'ESPERAR';
+  const sigIcon = sig==='ENTRAR'?'▲':sig==='SALIR'?'▼':'◆';
+  const price = ind.price;
+  const entry = ai.entry || price;
+  const distSL = ((ai.stop_loss-entry)/entry*100).toFixed(1);
+  const distTP = ((ai.take_profit-entry)/entry*100).toFixed(1);
+
+  el.innerHTML = `
+  <div class="signal-banner ${sig}">
+    <div class="signal-ticker">${ticker} · $${price.toFixed(2)}</div>
+    <div class="signal-label ${sig}">${sigIcon} ${sig}</div>
+    <div class="signal-conf">Confianza: <b>${ai.confidence}%</b> · ${ai.timeframe}</div>
+  </div>
+
+  <div class="grid3" style="margin-bottom:8px">
+    <div class="stat">
+      <div class="stat-label">ENTRADA</div>
+      <div class="stat-value info">$${entry.toFixed(2)}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">STOP LOSS</div>
+      <div class="stat-value down">$${ai.stop_loss?.toFixed(2)||'—'}</div>
+      <div class="stat-sub">${distSL}%</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">TAKE PROFIT</div>
+      <div class="stat-value up">$${ai.take_profit?.toFixed(2)||'—'}</div>
+      <div class="stat-sub">+${distTP}%</div>
+    </div>
+  </div>
+
+  <div class="grid2" style="margin-bottom:8px">
+    ${statBox('RSI 14d', ind.rsi.toFixed(1), ind.rsi>70?'↑ Sobrecomprado':'down':ind.rsi<30?'↓ Sobrevendido':'up':'Neutral','neut')}
+    ${statBox('MACD', ind.macd.toFixed(4), ind.macd>ind.macd_signal?'Alcista':'Bajista', ind.macd>ind.macd_signal?'up':'down')}
+    ${statBox('Cambio Día', (ind.change_day>=0?'+':'')+ind.change_day.toFixed(2)+'%', '', ind.change_day>=0?'up':'down')}
+    ${statBox('R:R', ai.risk_reward||'—', '', 'info')}
+  </div>
+
+  <div class="card" style="margin-bottom:8px">
+    <div class="card-title">Indicadores</div>
+    <table class="tbl">
+      <tr><td style="color:var(--dim)">EMA 9</td><td class="info" style="font-family:var(--font-mono)">$${ind.ema9.toFixed(2)}</td><td class="${price>ind.ema9?'up':'down'}">${price>ind.ema9?'↑ precio arriba':'↓ precio abajo'}</td></tr>
+      <tr><td style="color:var(--dim)">EMA 21</td><td class="info" style="font-family:var(--font-mono)">$${ind.ema21.toFixed(2)}</td><td class="${price>ind.ema21?'up':'down'}">${price>ind.ema21?'↑ precio arriba':'↓ precio abajo'}</td></tr>
+      <tr><td style="color:var(--dim)">EMA 50</td><td class="info" style="font-family:var(--font-mono)">$${ind.ema50.toFixed(2)}</td><td class="${price>ind.ema50?'up':'down'}">${price>ind.ema50?'↑ precio arriba':'↓ precio abajo'}</td></tr>
+      <tr><td style="color:var(--dim)">Soporte</td><td class="up" style="font-family:var(--font-mono)">$${ind.support.toFixed(2)}</td><td></td></tr>
+      <tr><td style="color:var(--dim)">Resistencia</td><td class="down" style="font-family:var(--font-mono)">$${ind.resistance.toFixed(2)}</td><td></td></tr>
+      <tr><td style="color:var(--dim)">ATR</td><td style="font-family:var(--font-mono)">$${ind.atr.toFixed(2)}</td><td style="color:var(--dim)">Volatilidad diaria</td></tr>
+    </table>
+  </div>
+
+  <div class="analysis-box">
+    <div class="analysis-label">ANÁLISIS IA</div>
+    ${ai.reason||''}
+  </div>
+  <div class="analysis-box" style="border-color:var(--blue);margin-bottom:8px">
+    <div class="analysis-label" style="color:var(--blue)">CATALIZADOR</div>
+    ${ai.catalyst||''}
+  </div>
+  <div class="warning-box" style="margin-bottom:12px">⚠ ${ai.warning||''}</div>
+
+  ${sig==='ENTRAR'&&pos.acciones?`
+  <div class="card">
+    <div class="card-title">💼 GESTIÓN DE CAPITAL</div>
+    <div class="grid2">
+      ${statBox('Acciones', pos.acciones, '', 'info')}
+      ${statBox('Inversión', '$'+pos.costo_total.toLocaleString(), '', 'info')}
+      ${statBox('% Capital', pos.pct_capital+'%', '', 'neut')}
+      ${statBox('Pérdida máx.', '-$'+pos.perdida_max, '', 'down')}
+    </div>
+    <button class="btn btn-ghost btn-sm" style="margin-top:12px" onclick="saveTradeFromAnalysis('${ticker}',${entry},${ai.stop_loss||0},${ai.take_profit||0},${pos.acciones},${pos.costo_total})">
+      + GUARDAR EN DIARIO
+    </button>
+  </div>`:''
+  }
+
+  <div style="display:flex;gap:8px;margin-top:4px">
+    <button class="btn btn-ghost btn-sm" onclick="runML('${ticker}')">🤖 ANALIZAR ML</button>
+    <button class="btn btn-ghost btn-sm" onclick="runNews('${ticker}')">📰 NOTICIAS</button>
+  </div>
+  <div id="mlResult-${ticker}" style="margin-top:8px"></div>
+  <div id="newsResult-${ticker}" style="margin-top:8px"></div>
+  `;
+}
+
+function statBox(label, value, sub, cls) {
+  return `<div class="stat"><div class="stat-label">${label}</div><div class="stat-value ${cls||''}" style="font-family:var(--font-mono)">${value}</div>${sub?`<div class="stat-sub">${sub}</div>`:''}</div>`;
+}
+
+// ── ML ────────────────────────────────────────────────────
+async function runML(ticker) {
+  const el = document.getElementById(`mlResult-${ticker}`);
+  if (!el) return;
+  el.innerHTML = `<div class="loader"><div class="spinner"></div>Entrenando modelo ML (puede tardar ~20s)...</div>`;
+  try {
+    const res  = await fetch('/api/ml',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticker})});
+    const data = await res.json();
+    if (data.error) { el.innerHTML=`<p style="color:var(--red)">${data.error}</p>`; return; }
+    const sigColor = data.signal==='ALCISTA'?'up':data.signal==='BAJISTA'?'down':'neut';
+    el.innerHTML = `
+    <div class="card">
+      <div class="card-title">🤖 MODELO ML — ${ticker}</div>
+      <div class="grid2" style="margin-bottom:12px">
+        ${statBox('Señal ML', data.signal, '', sigColor)}
+        ${statBox('Prob. subida >3%', data.prob+'%', '10 días', sigColor)}
+        ${statBox('Precisión modelo', data.acc+'%', 'en validación', data.acc>=60?'up':'neut')}
+        ${statBox('Datos históricos', '2 años', 'entrenamiento', 'info')}
+      </div>
+      <div class="card-title">TOP INDICADORES</div>
+      ${data.top_features.map(f=>`
+        <div class="ml-bar-wrap">
+          <div class="ml-bar-label"><span>${f.name}</span><span>${f.score}%</span></div>
+          <div class="ml-bar-track"><div class="ml-bar-fill" style="width:${f.score*4}%;background:var(--cyan)"></div></div>
+        </div>`).join('')}
+    </div>`;
+  } catch(e) {
+    el.innerHTML=`<p style="color:var(--red)">Error ML</p>`;
+  }
+}
+
+// ── NOTICIAS ─────────────────────────────────────────────
+async function runNews(ticker) {
+  const el = document.getElementById(`newsResult-${ticker}`);
+  if (!el) return;
+  el.innerHTML = `<div class="loader"><div class="spinner"></div>Buscando noticias y ratings...</div>`;
+  try {
+    const data = await fetch('/api/news',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticker})}).then(r=>r.json());
+    let html = '<div class="card">';
+    if (data.ratings?.length) {
+      html += `<div class="card-title">🏦 RATINGS DE FIRMAS</div>
+      <table class="tbl"><thead><tr><th>Firma</th><th>Acción</th><th>Rating</th><th>Fecha</th></tr></thead><tbody>`;
+      data.ratings.forEach(r=>{
+        const ac = r.action.toLowerCase();
+        const color = ac.includes('upgrade')||ac.includes('buy')?'up':ac.includes('down')||ac.includes('sell')?'down':'neut';
+        html+=`<tr><td>${r.firma}</td><td class="${color}">${r.action.toUpperCase()}</td><td>${r.to||'—'}</td><td style="color:var(--dim)">${r.fecha}</td></tr>`;
+      });
+      html += '</tbody></table>';
+    }
+    if (data.news?.length) {
+      html += `<div class="card-title" style="margin-top:14px">📰 NOTICIAS RECIENTES</div>`;
+      data.news.forEach(n=>{
+        html+=`<div style="border-bottom:1px solid var(--border);padding:10px 0">
+          <div style="font-size:13px;margin-bottom:4px">${n.title}</div>
+          <div style="font-size:11px;color:var(--dim);font-family:var(--font-mono)">${n.publisher} · ${n.hace}</div>
+        </div>`;
+      });
+    }
+    html += '</div>';
+    el.innerHTML = html;
+  } catch(e) { el.innerHTML='<p style="color:var(--red)">Error noticias</p>'; }
+}
+
+// ── SCAN ─────────────────────────────────────────────────
+async function runScan() {
+  const btn = document.getElementById('btnScan');
+  btn.disabled=true; btn.textContent='...';
+  const el = document.getElementById('scanResult');
+  el.innerHTML = `<div class="loader"><div class="spinner"></div>Escaneando watchlist con IA...</div>`;
+  try {
+    const results = await fetch('/api/scan',{method:'POST'}).then(r=>r.json());
+    results.sort((a,b)=>{
+      const ord={ENTRAR:0,SALIR:1,ESPERAR:2};
+      return (ord[a.signal]??3)-(ord[b.signal]??3);
+    });
+    el.innerHTML = results.map(r=>{
+      if (r.error) return `<div class="scan-item" style="border-left-color:var(--red)">
+        <div class="scan-header"><span class="scan-ticker" style="color:var(--red)">${r.ticker}</span><span style="color:var(--red)">Error</span></div>
+      </div>`;
+      const sig=r.signal||'ESPERAR';
+      const pillCls=sig==='ENTRAR'?'pill-green':sig==='SALIR'?'pill-red':'pill-yellow';
+      return `<div class="scan-item ${sig}">
+        <div class="scan-header">
+          <div>
+            <span class="scan-ticker">${r.ticker}</span>
+            <span class="scan-price" style="margin-left:8px">$${r.price?.toFixed(2)||'—'}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <span class="pill ${pillCls}">${sig}</span>
+            <span style="font-family:var(--font-mono);font-size:11px;color:var(--dim)">${r.confidence}%</span>
+          </div>
+        </div>
+        <div class="scan-levels">
+          <span>Entrada: <b style="color:var(--cyan)">$${r.entry?.toFixed(2)||'—'}</b></span>
+          <span>SL: <b style="color:var(--red)">$${r.stop_loss?.toFixed(2)||'—'}</b></span>
+          <span>TP: <b style="color:var(--green)">$${r.take_profit?.toFixed(2)||'—'}</b></span>
+          <span>R:R: <b>${r.risk_reward||'—'}</b></span>
+        </div>
+        ${r.reason?`<div style="font-size:12px;color:var(--dim);margin-top:8px;line-height:1.5">${r.reason}</div>`:''}
+      </div>`;
+    }).join('');
+  } catch(e) { el.innerHTML=`<p style="color:var(--red)">Error de conexión</p>`; }
+  finally { btn.disabled=false; btn.textContent='▶ ESCANEAR'; }
+}
+
+// ── WATCHLIST ─────────────────────────────────────────────
+async function loadWatchlist() {
+  const wl  = await fetch('/api/watchlist').then(r=>r.json());
+  const el  = document.getElementById('watchlistItems');
+  el.innerHTML = wl.map(t=>`
+    <div style="display:flex;justify-content:space-between;align-items:center;
+                padding:12px;border-bottom:1px solid var(--border)">
+      <span style="font-family:var(--font-mono);font-size:15px;font-weight:700">${t}</span>
+      <button class="btn btn-danger btn-sm" onclick="removeFromWatchlist('${t}')">✕</button>
+    </div>`).join('') || '<div class="empty"><div class="empty-icon">📋</div>Watchlist vacía</div>';
+}
+
+async function addToWatchlist() {
+  const inp = document.getElementById('wlInput');
+  const t = inp.value.trim().toUpperCase();
+  if (!t) return;
+  await fetch('/api/watchlist',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticker:t})});
+  inp.value=''; loadWatchlist(); toast(`✓ ${t} agregado`);
+}
+
+async function removeFromWatchlist(ticker) {
+  await fetch('/api/watchlist',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticker})});
+  loadWatchlist(); toast(`✓ ${ticker} eliminado`,'var(--red)');
+}
+
+// ── POSICIONES ────────────────────────────────────────────
+async function loadPositions() {
+  const positions = await fetch('/api/positions').then(r=>r.json());
+  const el = document.getElementById('positionsResult');
+  if (!positions.length) {
+    el.innerHTML='<div class="empty"><div class="empty-icon">📊</div>Sin posiciones abiertas</div>'; return;
+  }
+  el.innerHTML = positions.map(p=>{
+    const pnl = p.pnl||0;
+    const pct = p.pct||0;
+    const estado = p.current<=p.stop_loss?'⚠ STOP LOSS':p.current>=p.take_profit?'🎯 TAKE PROFIT':pnl>=0?'En ganancia':'En pérdida';
+    return `<div class="pos-card">
+      <div class="pos-header">
+        <div>
+          <div class="pos-ticker">${p.ticker}</div>
+          <div style="font-size:12px;color:var(--dim);font-family:var(--font-mono)">
+            Entrada: $${p.entrada} · ${p.acciones} acc · ${p.fecha}
+          </div>
+        </div>
+        <div style="text-align:right">
+          <div class="pos-pnl ${pnl>=0?'up':'down'}">${pnl>=0?'+':''}$${pnl.toFixed(2)}</div>
+          <div style="font-size:12px;color:var(--dim);font-family:var(--font-mono)">${pct>=0?'+':''}${pct.toFixed(2)}%</div>
+        </div>
+      </div>
+      <div class="grid3" style="margin-bottom:12px">
+        ${statBox('Actual','$'+(p.current?.toFixed(2)||'—'),'','info')}
+        ${statBox('Stop Loss','$'+p.stop_loss,'','down')}
+        ${statBox('Take Profit','$'+p.take_profit,'','up')}
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span style="font-size:12px;color:${p.current<=p.stop_loss?'var(--red)':p.current>=p.take_profit?'var(--green)':pnl>=0?'var(--green)':'var(--red)'}">${estado}</span>
+        <button class="btn btn-danger btn-sm" onclick="closePosition('${p.ticker}')">CERRAR</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openAddPosition() { openModal('addPosModal'); }
+
+async function savePosition() {
+  const pos = {
+    ticker:    document.getElementById('posTickerIn').value.toUpperCase(),
+    entrada:   parseFloat(document.getElementById('posEntradaIn').value),
+    stop_loss: parseFloat(document.getElementById('posSlIn').value),
+    take_profit:parseFloat(document.getElementById('posTpIn').value),
+    acciones:  parseInt(document.getElementById('posAccIn').value),
+    fecha:     new Date().toLocaleDateString('es-CL'),
+  };
+  if (!pos.ticker||!pos.entrada) return;
+  await fetch('/api/positions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(pos)});
+  closeModal('addPosModal'); loadPositions(); toast(`✓ ${pos.ticker} guardada`);
+}
+
+function closePosition(ticker) {
+  closingTicker = ticker;
+  document.getElementById('closePriceIn').value = '';
+  openModal('closePosModal');
+}
+
+async function confirmClosePosition() {
+  const precio_cierre = parseFloat(document.getElementById('closePriceIn').value);
+  if (!precio_cierre) return;
+  await fetch('/api/positions',{method:'DELETE',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({ticker:closingTicker,precio_cierre})});
+  closeModal('closePosModal'); loadPositions(); toast(`✓ ${closingTicker} cerrada`);
+}
+
+// ── DIARIO ────────────────────────────────────────────────
+async function loadJournal() {
+  const data = await fetch('/api/journal').then(r=>r.json());
+  const s = data.stats||{};
+  document.getElementById('journalStats').innerHTML = `
+  <div class="grid3" style="margin-bottom:12px">
+    ${statBox('WIN RATE', (s.wr||0)+'%', '', s.wr>=50?'up':'down')}
+    ${statBox('P&L TOTAL', (s.pnl>=0?'+':'')+'$'+(s.pnl||0), '', (s.pnl||0)>=0?'up':'down')}
+    ${statBox('TOTAL TRADES', s.total||0, s.ganados+'G / '+s.perdidos+'P', 'info')}
+  </div>`;
+
+  const trades = data.trades||[];
+  document.getElementById('journalTrades').innerHTML = trades.length ?
+    `<div class="card" style="padding:0;overflow:hidden">
+      <table class="tbl">
+        <thead><tr><th>Fecha</th><th>Ticker</th><th>Señal</th><th>P&L</th><th>Resultado</th></tr></thead>
+        <tbody>
+          ${trades.reverse().map(t=>{
+            const pnl=parseFloat(t.pnl_usd)||0;
+            const rCls=t.resultado==='GANADO'?'up':t.resultado==='PERDIDO'?'down':'neut';
+            return `<tr>
+              <td style="color:var(--dim);font-size:11px">${t.fecha}</td>
+              <td style="font-weight:700">${t.ticker}</td>
+              <td><span class="pill ${t.señal==='ENTRAR'?'pill-green':t.señal==='SALIR'?'pill-red':'pill-yellow'}">${t.señal}</span></td>
+              <td class="${pnl>=0?'up':'down'}" style="font-family:var(--font-mono)">${pnl>=0?'+':''}$${pnl.toFixed(2)}</td>
+              <td class="${rCls}" style="font-family:var(--font-mono);font-size:11px">${t.resultado||'—'}</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>` :
+    '<div class="empty"><div class="empty-icon">📒</div>Sin trades aún</div>';
+
+  document.getElementById('journalManual').innerHTML = `
+  <div class="card"><div style="display:grid;gap:8px">
+    <input type="text"   id="jTicker"  placeholder="TICKER">
+    <input type="number" id="jEntrada" placeholder="Precio entrada" step="0.01">
+    <input type="number" id="jSL"      placeholder="Stop Loss"      step="0.01">
+    <input type="number" id="jTP"      placeholder="Take Profit"    step="0.01">
+    <input type="number" id="jAcc"     placeholder="Acciones">
+    <input type="number" id="jPnl"     placeholder="P&L USD (positivo=ganancia)" step="0.01">
+    <select id="jResult" style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:10px;color:var(--text);font-family:var(--font-mono)">
+      <option value="ABIERTO">ABIERTO</option>
+      <option value="GANADO">GANADO</option>
+      <option value="PERDIDO">PERDIDO</option>
+    </select>
+    <button class="btn btn-primary" onclick="saveManualTrade()">GUARDAR TRADE</button>
+  </div></div>`;
+}
+
+function showJournalTab(tab, btn) {
+  document.querySelectorAll('#sec-diario .tab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('journalTrades').style.display = tab==='trades'?'block':'none';
+  document.getElementById('journalManual').style.display = tab==='manual'?'block':'none';
+}
+
+async function saveManualTrade() {
+  const trade = {
+    fecha:      new Date().toLocaleDateString('es-CL'),
+    ticker:     document.getElementById('jTicker').value.toUpperCase(),
+    señal:      'ENTRAR',
+    entrada:    document.getElementById('jEntrada').value,
+    stop_loss:  document.getElementById('jSL').value,
+    take_profit:document.getElementById('jTP').value,
+    acciones:   document.getElementById('jAcc').value,
+    inversion:  '',
+    resultado:  document.getElementById('jResult').value,
+    pnl_usd:    document.getElementById('jPnl').value||0,
+    notas:      'Manual web',
+  };
+  await fetch('/api/journal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(trade)});
+  loadJournal(); toast('✓ Trade guardado');
+  showJournalTab('trades', document.querySelector('#sec-diario .tab'));
+}
+
+async function saveTradeFromAnalysis(ticker,entry,sl,tp,acc,inv) {
+  const trade = {
+    fecha:new Date().toLocaleDateString('es-CL'),ticker,señal:'ENTRAR',
+    entrada:entry,stop_loss:sl,take_profit:tp,acciones:acc,
+    inversion:inv,resultado:'ABIERTO',pnl_usd:0,notas:'IA Web'
+  };
+  await fetch('/api/journal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(trade)});
+  toast('✓ Guardado en diario');
+}
+
+// ── PERFIL ────────────────────────────────────────────────
+async function openPerfilModal() {
+  const data = await fetch('/api/perfil').then(r=>r.json());
+  currentPerfil = data.actual;
+  const icons = {'Conservador':'🛡','Moderado':'⚖','Arriesgado':'🔥','Agresivo':'💣'};
+  document.getElementById('perfilOptions').innerHTML = Object.entries(data.perfiles).map(([k,p])=>`
+    <div class="perfil-option ${p.nombre===data.actual.nombre?'selected':''}"
+         onclick="selectPerfil('${k}',this)" style="border-color:${p.nombre===data.actual.nombre?p.color:''}">
+      <div class="perfil-name" style="color:${p.color}">${icons[p.nombre]||''} ${p.nombre}</div>
+      <div class="perfil-desc">${p.descripcion||''}</div>
+      <div class="perfil-tags">
+        <span class="tag">ML ${p.ml_threshold*100|0}%</span>
+        <span class="tag">Max ${p.max_por_trade*100|0}%/trade</span>
+        <span class="tag">TP +${p.tp_pct}% / SL -${p.sl_pct}%</span>
+      </div>
+    </div>`).join('');
+  selectedPerfilKey = Object.entries(data.perfiles).find(([k,p])=>p.nombre===data.actual.nombre)?.[0] || '3';
+  openModal('perfilModal');
+}
+
+function selectPerfil(key, el) {
+  document.querySelectorAll('.perfil-option').forEach(e=>e.classList.remove('selected'));
+  el.classList.add('selected'); selectedPerfilKey = key;
+}
+
+async function savePerfil() {
+  const res  = await fetch('/api/perfil',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:selectedPerfilKey})});
+  const data = await res.json();
+  currentPerfil = data.perfil; updatePerfilBadge();
+  closeModal('perfilModal'); toast('✓ Perfil actualizado');
+}
+
+// ── START ────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>

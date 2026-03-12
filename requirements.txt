@@ -1,0 +1,8 @@
+flask==3.0.0
+anthropic
+yfinance
+pandas
+numpy
+ta
+scikit-learn
+gunicorn
